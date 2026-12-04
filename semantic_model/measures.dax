@@ -1,0 +1,37 @@
+// Stage 4: measures for InsuranceModel. Create them in a table called "_Measures" (or on fact_policy).
+// Format: Loss Ratio, Claim Frequency, Lapse Rate, Fraud Flag Rate, YoY % as percentages; money as R #,0.
+
+Premium Written = SUM ( fact_policy[AnnualPremium] )
+Claims Paid = SUM ( fact_claims[PaidAmount] )
+Loss Ratio = DIVIDE ( [Claims Paid], [Premium Written] )
+
+Policy Count = DISTINCTCOUNT ( fact_policy[PolicyId] )
+Claim Count = DISTINCTCOUNT ( fact_claims[ClaimId] )
+Claim Frequency = DIVIDE ( [Claim Count], [Policy Count] )
+
+Settled Claims = CALCULATE ( [Claim Count], fact_claims[Status] = "Settled" )
+Avg Claim Severity = DIVIDE ( [Claims Paid], [Settled Claims] )
+Avg Days to Settle = AVERAGE ( fact_claims[DaysToSettle] )
+
+Lapse Rate =
+DIVIDE ( CALCULATE ( [Policy Count], fact_policy[Status] = "Lapsed" ), [Policy Count] )
+
+Fraud Flag Rate =
+DIVIDE ( CALCULATE ( [Claim Count], fact_claims[FraudFlag] = 1 ), [Claim Count] )
+
+// ---- time intelligence (needs dim_date marked as a date table on [Date]) ----
+Premium Written YTD = TOTALYTD ( [Premium Written], dim_date[Date] )
+Premium Written PY = CALCULATE ( [Premium Written], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+Premium Written YoY % = DIVIDE ( [Premium Written] - [Premium Written PY], [Premium Written PY] )
+
+Claims Paid YTD = TOTALYTD ( [Claims Paid], dim_date[Date] )
+
+// ---- inactive date relationships: use these when you want the other date ----
+Claims Paid by Reported Date =
+CALCULATE ( [Claims Paid], USERELATIONSHIP ( fact_claims[ReportedDateKey], dim_date[DateKey] ) )
+
+Claims Paid by Settled Date =
+CALCULATE ( [Claims Paid], USERELATIONSHIP ( fact_claims[SettledDateKey], dim_date[DateKey] ) )
+
+Policies Expiring =
+CALCULATE ( [Policy Count], USERELATIONSHIP ( fact_policy[EndDateKey], dim_date[DateKey] ) )

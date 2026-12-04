@@ -1,0 +1,24 @@
+// Paste into DAX query view, then click "Update model with changes" (it adds every measure at once).
+// Measures are placed on fact_policy. Run this once; to edit later, change the measure in the model view.
+DEFINE
+MEASURE fact_policy[Premium Written] = SUM ( fact_policy[AnnualPremium] )
+MEASURE fact_policy[Claims Paid] = SUM ( fact_claims[PaidAmount] )
+MEASURE fact_policy[Loss Ratio] = DIVIDE ( [Claims Paid], [Premium Written] )
+MEASURE fact_policy[Policy Count] = DISTINCTCOUNT ( fact_policy[PolicyId] )
+MEASURE fact_policy[Claim Count] = DISTINCTCOUNT ( fact_claims[ClaimId] )
+MEASURE fact_policy[Claim Frequency] = DIVIDE ( [Claim Count], [Policy Count] )
+MEASURE fact_policy[Settled Claims] = CALCULATE ( [Claim Count], fact_claims[Status] = "Settled" )
+MEASURE fact_policy[Avg Claim Severity] = DIVIDE ( [Claims Paid], [Settled Claims] )
+MEASURE fact_policy[Avg Days to Settle] = AVERAGE ( fact_claims[DaysToSettle] )
+MEASURE fact_policy[Lapse Rate] = DIVIDE ( CALCULATE ( [Policy Count], fact_policy[Status] = "Lapsed" ), [Policy Count] )
+MEASURE fact_policy[Fraud Flag Rate] = DIVIDE ( CALCULATE ( [Claim Count], fact_claims[FraudFlag] = 1 ), [Claim Count] )
+MEASURE fact_policy[Premium Written YTD] = TOTALYTD ( [Premium Written], dim_date[Date] )
+MEASURE fact_policy[Premium Written PY] = CALCULATE ( [Premium Written], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+MEASURE fact_policy[Premium Written YoY %] = DIVIDE ( [Premium Written] - [Premium Written PY], [Premium Written PY] )
+MEASURE fact_policy[Claims Paid YTD] = TOTALYTD ( [Claims Paid], dim_date[Date] )
+MEASURE fact_policy[Claims Paid by Reported Date] = CALCULATE ( [Claims Paid], USERELATIONSHIP ( fact_claims[ReportedDateKey], dim_date[DateKey] ) )
+MEASURE fact_policy[Claims Paid by Settled Date] = CALCULATE ( [Claims Paid], USERELATIONSHIP ( fact_claims[SettledDateKey], dim_date[DateKey] ) )
+MEASURE fact_policy[Policies Expiring] = CALCULATE ( [Policy Count], USERELATIONSHIP ( fact_policy[EndDateKey], dim_date[DateKey] ) )
+
+EVALUATE
+ROW ( "Premium", [Premium Written], "Claims", [Claims Paid], "Loss Ratio", [Loss Ratio], "Policies", [Policy Count], "Claims n", [Claim Count] )
