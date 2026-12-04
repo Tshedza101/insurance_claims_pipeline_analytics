@@ -1,0 +1,8 @@
+{
+  "ClaimId": 900001,
+  "Timestamp": "2026-12-01T12:00:00+00:00",
+  "PolicyId": 10500,
+  "BranchId": 3,
+  "ClaimType": "Theft",
+  "EstimatedAmount": 45210.55
+}

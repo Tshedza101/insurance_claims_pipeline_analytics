@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "name": "ClaimNotification",
+  "namespace": "insurance",
+  "fields": [
+    { "name": "ClaimId", "type": "long" },
+    { "name": "Timestamp", "type": "string" },
+    { "name": "PolicyId", "type": "long" },
+    { "name": "BranchId", "type": "long" },
+    { "name": "ClaimType", "type": "string" },
+    { "name": "EstimatedAmount", "type": "double" }
+  ]
+}
