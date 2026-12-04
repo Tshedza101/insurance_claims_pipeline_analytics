@@ -1,0 +1,33 @@
+// Stage 6: KQL for the real-time claims dashboard. Table: Claims
+// Columns: ClaimId, Timestamp, PolicyId, BranchId, ClaimType, EstimatedAmount
+
+// Check ingestion
+Claims | count
+
+// Tile 1: new claims per 5 minutes by type (last hour)
+Claims
+| extend Timestamp = todatetime(Timestamp)
+| where Timestamp > ago(1h)
+| summarize NewClaims = count(), Estimated = sum(EstimatedAmount) by bin(Timestamp, 5m), ClaimType
+| render timechart
+
+// Tile 2: branch activity (last hour)
+Claims
+| extend Timestamp = todatetime(Timestamp)
+| where Timestamp > ago(1h)
+| summarize NewClaims = count(), Estimated = sum(EstimatedAmount) by BranchId
+| order by NewClaims desc
+
+// Tile 3: large claims
+Claims
+| extend Timestamp = todatetime(Timestamp)
+| where EstimatedAmount > 250000
+| project Timestamp, ClaimId, PolicyId, BranchId, ClaimType, EstimatedAmount
+| order by Timestamp desc
+| take 20
+
+// Tile 4: headline numbers (last 15 minutes)
+Claims
+| extend Timestamp = todatetime(Timestamp)
+| where Timestamp > ago(15m)
+| summarize Claims = count(), Estimated = sum(EstimatedAmount), Largest = max(EstimatedAmount)
